@@ -4,7 +4,7 @@ An open-source CLI for streamlining wallet-backend development workflows. It cur
 
 ## Requirements
 
-- Node.js
+- Node.js 20 or newer
 - npm
 
 ## Getting started
@@ -39,11 +39,13 @@ Options:
 
 | Option                  | Description                              | Default                                                                               |
 | ----------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| `-u, --url <url>`       | URL of the OpenAPI JSON document         | `WALLET_SWAGGER_URL`, or `https://beland-backend-production-e86c.up.railway.app/docs` |
+| `-u, --url <url>`       | URL of the OpenAPI JSON document         | `WALLET_SWAGGER_URL`, or `http://localhost:3000/api-json`                             |
 | `-o, --out <path>`      | Path for the generated TypeScript types  | `./generated/wallet-api.ts`                                                           |
 | `-s, --spec-out <path>` | Path for the saved OpenAPI JSON document | `./generated/openapi.json`                                                            |
 
 The URL must return JSON, not the Swagger UI page. Set `WALLET_SWAGGER_URL` to your backend's OpenAPI JSON endpoint to change the default.
+
+Output paths may be relative or absolute, and `~` / `~/...` is expanded to your home directory. Missing parent directories are created automatically.
 
 ### `webhook`
 
@@ -73,9 +75,22 @@ Options:
 
 The command also sends an `X-Webhook-Id` header. Use a test endpoint and test credentials when experimenting.
 
+## Platform support
+
+The CLI runs on macOS, Linux, and Windows with Node.js 20 or newer.
+
+- Runtime code uses only `node:fs/promises`, `node:path`, `node:os`, and `node:crypto`. There are no native or OS-specific runtime dependencies.
+- Relative and absolute paths work on every platform. On Windows, both `/` and `\` separators are accepted.
+- `~` and `~/...` are expanded to the home directory via `os.homedir()`.
+- When installed globally or run through `npx`, npm provides the Windows `.cmd`/`.ps1` shims for the `wallet-cli` binary.
+
 ## Development
 
 Source code is in `src/`. After making changes, run `npm run build` to compile the CLI and generate its type declarations.
+
+### Tests
+
+`npm test` builds the CLI and runs the black-box validation suite in `test/` using the Node.js built-in test runner. The suite covers nested output paths, `~` expansion, the default URL, webhook HMAC signing, and error handling.
 
 ## License
 

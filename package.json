@@ -1,6 +1,6 @@
 {
   "name": "@-vldm/wallet-cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "CLI de desarrollo para sincronizar contratos OpenAPI y simular webhooks a una wallet",
   "type": "module",
   "bin": {
@@ -12,6 +12,7 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --external openapi-typescript --external @redocly/openapi-core",
     "dev": "tsup src/index.ts --format esm --watch --external openapi-typescript --external @redocly/openapi-core",
+    "test": "npm run build && node --test \"test/**/*.test.mjs\"",
     "prepack": "npm run build"
   },
   "engines": {
@@ -21,6 +22,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@redocly/openapi-core": "^1.34.24",
     "commander": "^15.1.0",
     "picocolors": "^1.1.1",
     "openapi-typescript": "^7.13.0"

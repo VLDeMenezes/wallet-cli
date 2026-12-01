@@ -1,14 +1,24 @@
 #!/usr/bin/env node
 
 // src/index.ts
+import { createRequire } from "module";
 import { Command } from "commander";
 import pc3 from "picocolors";
 
 // src/commands/sync-api.ts
 import fs from "fs/promises";
+import os from "os";
 import path from "path";
 import openapiTS, { astToString } from "openapi-typescript";
 import pc from "picocolors";
+function resolveUserPath(input) {
+  let target = input;
+  if (target === "~" || target.startsWith("~/") || target.startsWith("~\\")) {
+    const rest = target.slice(1).replace(/^[\\/]+/, "");
+    target = path.join(os.homedir(), rest);
+  }
+  return path.resolve(process.cwd(), target);
+}
 async function runSyncApi(options) {
   const { url, out, specOut } = options;
   console.log(pc.cyan(`Descargando spec OpenAPI desde ${url}...`));
@@ -26,8 +36,8 @@ async function runSyncApi(options) {
   }
   const rawSpecText = await response.text();
   const parsedSpec = JSON.parse(rawSpecText);
-  const specPath = path.resolve(process.cwd(), specOut);
-  const outPath = path.resolve(process.cwd(), out);
+  const specPath = resolveUserPath(specOut);
+  const outPath = resolveUserPath(out);
   await fs.mkdir(path.dirname(specPath), { recursive: true });
   await fs.mkdir(path.dirname(outPath), { recursive: true });
   await fs.writeFile(specPath, JSON.stringify(parsedSpec, null, 2), "utf8");
@@ -151,14 +161,16 @@ async function runWebhook(options) {
 }
 
 // src/index.ts
+var require2 = createRequire(import.meta.url);
+var pkg = require2("../package.json");
 var program = new Command();
-program.name("wallet-cli").description("CLI interna para flujo de Beland").version("0.1.0");
+program.name("wallet-cli").description("CLI interna para flujo de Beland").version(pkg.version);
 program.command("sync-api").description(
   "Sincroniza tipos TypeScript desde el OpenAPI/Swagger json de tu backend"
 ).option(
   "-u, --url <url>",
   "URL del JSON de Swagger",
-  process.env.WALLET_SWAGGER_URL || "localhost:3000"
+  process.env.WALLET_SWAGGER_URL || "http://localhost:3000/api-json"
 ).option(
   "-o, --out <path>",
   "Ruta de salida de los tipos generados",
@@ -170,11 +182,10 @@ program.command("sync-api").description(
 ).action(async (opts) => {
   try {
     await runSyncApi(opts);
-    process.exit(0);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(pc3.red(`\u2716 Error en sync-api: ${message}`));
-    process.exit(1);
+    process.exitCode = 1;
   }
 });
 program.command("webhook").description("Env\xEDa un evento de webhook firmado con HMAC-SHA256 al backend").argument(
@@ -195,11 +206,10 @@ program.command("webhook").description("Env\xEDa un evento de webhook firmado co
 ).action(async (event, opts) => {
   try {
     await runWebhook({ ...opts, event });
-    process.exit(0);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(pc3.red(`\u2716 Error en webhook: ${message}`));
-    process.exit(1);
+    process.exitCode = 1;
   }
 });
-program.parse();
+await program.parseAsync();

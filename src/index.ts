@@ -1,15 +1,19 @@
 #!/usr/bin/env node
+import { createRequire } from "node:module";
 import { Command } from "commander";
 import pc from "picocolors";
 import { runSyncApi } from "./commands/sync-api.js";
 import { runWebhook } from "./commands/webhook.js";
+
+const require = createRequire(import.meta.url);
+const pkg = require("../package.json") as { version: string };
 
 const program = new Command();
 
 program
   .name("wallet-cli")
   .description("CLI interna para flujo de Beland")
-  .version("0.1.0");
+  .version(pkg.version);
 
 program
   .command("sync-api")
@@ -19,7 +23,7 @@ program
   .option(
     "-u, --url <url>",
     "URL del JSON de Swagger",
-    process.env.WALLET_SWAGGER_URL || "localhost:3000",
+    process.env.WALLET_SWAGGER_URL || "http://localhost:3000/api-json",
   )
   .option(
     "-o, --out <path>",
@@ -34,11 +38,10 @@ program
   .action(async (opts) => {
     try {
       await runSyncApi(opts);
-      process.exit(0);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error(pc.red(`✖ Error en sync-api: ${message}`));
-      process.exit(1);
+      process.exitCode = 1;
     }
   });
 
@@ -72,12 +75,11 @@ program
   .action(async (event, opts) => {
     try {
       await runWebhook({ ...opts, event });
-      process.exit(0);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error(pc.red(`✖ Error en webhook: ${message}`));
-      process.exit(1);
+      process.exitCode = 1;
     }
   });
 
-program.parse();
+await program.parseAsync();

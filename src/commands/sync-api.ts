@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import openapiTS, { astToString } from "openapi-typescript";
 import pc from "picocolors";
@@ -7,6 +8,23 @@ export interface SyncApiOptions {
   url: string;
   out: string;
   specOut: string;
+}
+
+/**
+ * Resuelve una ruta de usuario de forma portable:
+ * - Expande `~`, `~/...` y `~\...` al home del usuario (`os.homedir()`).
+ * - Convierte rutas relativas a absolutas usando el directorio actual.
+ * - Acepta `/` y `\` como separadores en Windows (lo hace `path.resolve`).
+ */
+export function resolveUserPath(input: string): string {
+  let target = input;
+
+  if (target === "~" || target.startsWith("~/") || target.startsWith("~\\")) {
+    const rest = target.slice(1).replace(/^[\\/]+/, "");
+    target = path.join(os.homedir(), rest);
+  }
+
+  return path.resolve(process.cwd(), target);
 }
 
 export async function runSyncApi(options: SyncApiOptions): Promise<void> {
@@ -31,8 +49,8 @@ export async function runSyncApi(options: SyncApiOptions): Promise<void> {
   const rawSpecText = await response.text();
   const parsedSpec = JSON.parse(rawSpecText);
 
-  const specPath = path.resolve(process.cwd(), specOut);
-  const outPath = path.resolve(process.cwd(), out);
+  const specPath = resolveUserPath(specOut);
+  const outPath = resolveUserPath(out);
 
   await fs.mkdir(path.dirname(specPath), { recursive: true });
   await fs.mkdir(path.dirname(outPath), { recursive: true });
