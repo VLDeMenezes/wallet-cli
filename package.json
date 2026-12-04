@@ -24,8 +24,8 @@
   "dependencies": {
     "@redocly/openapi-core": "^1.34.24",
     "commander": "^15.1.0",
-    "picocolors": "^1.1.1",
-    "openapi-typescript": "^7.13.0"
+    "openapi-typescript": "^7.13.0",
+    "picocolors": "^1.1.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.10",
