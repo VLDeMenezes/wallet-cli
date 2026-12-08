@@ -106,6 +106,50 @@ test("sync-api crea directorios anidados y genera spec + tipos", async () => {
   }
 });
 
+test("sync-api --json emite solo un resultado JSON en stdout", async () => {
+  const cwd = await makeTempDir();
+  try {
+    const result = await runCli([
+      "sync-api", "--json", "--url", `${specBase}/api-json`,
+      "--out", "./generated/types.ts", "--spec-out", "./generated/spec.json",
+    ], { cwd });
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    const realCwd = await fs.realpath(cwd);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      ok: true,
+      command: "sync-api",
+      files: {
+        types: path.join(realCwd, "generated/types.ts"),
+        spec: path.join(realCwd, "generated/spec.json"),
+      },
+      endpointCount: 1,
+    });
+  } finally {
+    await cleanup(cwd);
+  }
+});
+
+test("sync-api --json envía los errores a stderr como JSON", async () => {
+  const cwd = await makeTempDir();
+  try {
+    const result = await runCli([
+      "sync-api", "--json", "--url", "http://127.0.0.1:1/api-json",
+    ], { cwd });
+
+    assert.equal(result.code, 1);
+    assert.equal(result.stdout, "");
+    assert.deepEqual(JSON.parse(result.stderr), {
+      ok: false,
+      command: "sync-api",
+      error: "fetch failed",
+    });
+  } finally {
+    await cleanup(cwd);
+  }
+});
+
 test("sync-api expande ~ al home del usuario", async () => {
   const cwd = await makeTempDir();
   const home = await makeTempDir("wallet-cli-home-");

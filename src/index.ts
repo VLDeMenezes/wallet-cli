@@ -35,12 +35,18 @@ program
     "Ruta donde guardar el snapshot del OpenAPI JSON",
     "./generated/openapi.json",
   )
+  .option("--json", "Emite un resultado JSON mínimo para automatización")
   .action(async (opts) => {
     try {
-      await runSyncApi(opts);
+      const result = await runSyncApi(opts);
+      if (opts.json) console.log(JSON.stringify(result));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(pc.red(`✖ Error en sync-api: ${message}`));
+      if (opts.json) {
+        console.error(JSON.stringify({ ok: false, command: "sync-api", error: message }));
+      } else {
+        console.error(pc.red(`✖ Error en sync-api: ${message}`));
+      }
       process.exitCode = 1;
     }
   });

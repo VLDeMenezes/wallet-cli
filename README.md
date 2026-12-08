@@ -42,10 +42,13 @@ Options:
 | `-u, --url <url>`       | URL of the OpenAPI JSON document         | `WALLET_SWAGGER_URL`, or `http://localhost:3000/api-json`                             |
 | `-o, --out <path>`      | Path for the generated TypeScript types  | `./generated/wallet-api.ts`                                                           |
 | `-s, --spec-out <path>` | Path for the saved OpenAPI JSON document | `./generated/openapi.json`                                                            |
+| `--json`                | Emit a minimal JSON result for automation | Disabled                                                                              |
 
 The URL must return JSON, not the Swagger UI page. Set `WALLET_SWAGGER_URL` to your backend's OpenAPI JSON endpoint to change the default.
 
 Output paths may be relative or absolute, and `~` / `~/...` is expanded to your home directory. Missing parent directories are created automatically.
+
+With `--json`, stdout contains exactly one JSON object and no progress messages. On success it contains `ok`, `command`, the absolute output `files`, and `endpointCount`. On failure, stdout is empty, stderr contains `ok`, `command`, and `error`, and the process exits with code `1`. Without `--json`, the human-readable output remains unchanged.
 
 ### `webhook`
 

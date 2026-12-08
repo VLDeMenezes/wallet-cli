@@ -8,6 +8,14 @@ export interface SyncApiOptions {
   url: string;
   out: string;
   specOut: string;
+  json?: boolean;
+}
+
+export interface SyncApiResult {
+  ok: true;
+  command: "sync-api";
+  files: { types: string; spec: string };
+  endpointCount: number;
 }
 
 /**
@@ -27,10 +35,10 @@ export function resolveUserPath(input: string): string {
   return path.resolve(process.cwd(), target);
 }
 
-export async function runSyncApi(options: SyncApiOptions): Promise<void> {
-  const { url, out, specOut } = options;
+export async function runSyncApi(options: SyncApiOptions): Promise<SyncApiResult> {
+  const { url, out, specOut, json = false } = options;
 
-  console.log(pc.cyan(`Descargando spec OpenAPI desde ${url}...`));
+  if (!json) console.log(pc.cyan(`Descargando spec OpenAPI desde ${url}...`));
   const response = await fetch(url);
 
   if (!response.ok) {
@@ -63,10 +71,15 @@ export async function runSyncApi(options: SyncApiOptions): Promise<void> {
   await fs.writeFile(outPath, generatedTypes, "utf8");
 
   const endpointCount = Object.keys(parsedSpec.paths ?? {}).length;
-  console.log(pc.green(`✔ Tipos generados en: ${out}`));
-  console.log(
-    pc.dim(
-      `  Spec guardada en: ${specOut} (${endpointCount} rutas detectadas)`,
-    ),
-  );
+  if (!json) {
+    console.log(pc.green(`✔ Tipos generados en: ${out}`));
+    console.log(pc.dim(`  Spec guardada en: ${specOut} (${endpointCount} rutas detectadas)`));
+  }
+
+  return {
+    ok: true,
+    command: "sync-api",
+    files: { types: outPath, spec: specPath },
+    endpointCount,
+  };
 }

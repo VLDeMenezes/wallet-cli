@@ -20,8 +20,8 @@ function resolveUserPath(input) {
   return path.resolve(process.cwd(), target);
 }
 async function runSyncApi(options) {
-  const { url, out, specOut } = options;
-  console.log(pc.cyan(`Descargando spec OpenAPI desde ${url}...`));
+  const { url, out, specOut, json = false } = options;
+  if (!json) console.log(pc.cyan(`Descargando spec OpenAPI desde ${url}...`));
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(
@@ -45,12 +45,16 @@ async function runSyncApi(options) {
   const generatedTypes = astToString(ast);
   await fs.writeFile(outPath, generatedTypes, "utf8");
   const endpointCount = Object.keys(parsedSpec.paths ?? {}).length;
-  console.log(pc.green(`\u2714 Tipos generados en: ${out}`));
-  console.log(
-    pc.dim(
-      `  Spec guardada en: ${specOut} (${endpointCount} rutas detectadas)`
-    )
-  );
+  if (!json) {
+    console.log(pc.green(`\u2714 Tipos generados en: ${out}`));
+    console.log(pc.dim(`  Spec guardada en: ${specOut} (${endpointCount} rutas detectadas)`));
+  }
+  return {
+    ok: true,
+    command: "sync-api",
+    files: { types: outPath, spec: specPath },
+    endpointCount
+  };
 }
 
 // src/commands/webhook.ts
@@ -179,12 +183,17 @@ program.command("sync-api").description(
   "-s, --spec-out <path>",
   "Ruta donde guardar el snapshot del OpenAPI JSON",
   "./generated/openapi.json"
-).action(async (opts) => {
+).option("--json", "Emite un resultado JSON m\xEDnimo para automatizaci\xF3n").action(async (opts) => {
   try {
-    await runSyncApi(opts);
+    const result = await runSyncApi(opts);
+    if (opts.json) console.log(JSON.stringify(result));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(pc3.red(`\u2716 Error en sync-api: ${message}`));
+    if (opts.json) {
+      console.error(JSON.stringify({ ok: false, command: "sync-api", error: message }));
+    } else {
+      console.error(pc3.red(`\u2716 Error en sync-api: ${message}`));
+    }
     process.exitCode = 1;
   }
 });
