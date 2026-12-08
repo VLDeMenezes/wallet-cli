@@ -1,0 +1,45 @@
+name: Protect CODEOWNERS
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  protect-codeowners:
+    name: Only the owner may edit CODEOWNERS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check CODEOWNERS changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER_LOGIN: VLDeMenezes
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ACTOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+
+          changed_files="$(gh api \
+            --paginate \
+            -H 'Accept: application/vnd.github+json' \
+            "/repos/${{ github.repository }}/compare/${BASE_SHA}...${HEAD_SHA}" \
+            --jq '.files[].filename')"
+
+          codeowners_changed=false
+          while IFS= read -r file; do
+            case "$file" in
+              .github/CODEOWNERS|CODEOWNERS|docs/CODEOWNERS)
+                codeowners_changed=true
+                ;;
+            esac
+          done <<< "$changed_files"
+
+          if [[ "$codeowners_changed" == true && "$ACTOR" != "$OWNER_LOGIN" ]]; then
+            echo "Only @${OWNER_LOGIN} may modify a CODEOWNERS file."
+            exit 1
+          fi
+
+          echo "CODEOWNERS protection check passed."
